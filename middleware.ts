@@ -33,6 +33,9 @@ export default function middleware(request: NextRequest) {
         { status: 403 }
       );
     }
+
+    // API 路由不需要 i18n 处理，直接放行
+    return NextResponse.next();
   }
 
   // 非 API 路由交给 next-intl 处理 locale
