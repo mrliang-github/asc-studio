@@ -1,0 +1,44 @@
+# ASC Studio — Docker Compose 配置
+# 用途：一键启动本地 Docker 容器，无需手动执行 docker build / docker run
+# 使用方式：docker compose up --build
+
+services:
+  asc-studio:
+    # 从当前目录的 Dockerfile 构建镜像
+    # context: . 表示构建上下文为项目根目录（.dockerignore 在此生效）
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    # 容器名称，方便通过 docker logs asc-studio 查看日志
+    container_name: asc-studio
+
+    # 端口映射：宿主机端口:容器端口
+    # 修改左侧数字可更改访问端口，例如 "8080:3000" 则通过 8080 访问
+    ports:
+      - "${PORT:-3000}:3000"
+
+    # 数据卷挂载：持久化用户凭据和配置
+    # ~/.asc-studio 目录挂载到容器内的 /home/nextjs/.asc-studio
+    # 作用：容器重建后，登录状态和 API Key 等凭据不会丢失
+    volumes:
+      - "${HOME}/.asc-studio:/home/nextjs/.asc-studio"
+
+    # 环境变量：从 .env 文件或 shell 环境传入容器
+    # ${VAR:-default} 语法表示：优先使用环境变量，不存在时使用默认值
+    environment:
+      # 服务监听端口（容器内固定为 3000，由 ports 映射到宿主机）
+      - PORT=3000
+      # 监听地址：容器内必须是 0.0.0.0（监听所有网卡），不能是 127.0.0.1
+      - HOSTNAME=0.0.0.0
+
+    # 重启策略：unless-stopped 表示容器异常退出时自动重启
+    # 手动 docker compose stop 后不会自动重启
+    restart: unless-stopped
+
+    # 资源限制（可选，防止单个容器耗尽宿主机资源）
+    # deploy:
+    #   resources:
+    #     limits:
+    #       memory: 512m
+    #       cpus: '0.5'
